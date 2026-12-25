@@ -35,7 +35,8 @@ try {
     # Schannel TLS backend. windeployqt is on PATH with Qt.
     Invoke-Native windeployqt @(
         '--release', '--qmldir', 'src', '--no-translations',
-        '--compiler-runtime',
+        '--no-compiler-runtime', '--no-system-d3d-compiler',
+        '--no-system-dxc-compiler', '--no-opengl-sw',
         (Join-Path $app 'smownload.exe'))
     # windeployqt covers what the binary imports, but a few plugins we need at
     # runtime are loaded dynamically -- copy them explicitly.
@@ -49,6 +50,12 @@ try {
     }
     Copy-Item -Force (Join-Path $qtBin 'Qt6Svg.dll') $app
 
+    # The package must not contain system redistributables.
+    if (Get-ChildItem -Path $app -File -Recurse | Where-Object {
+            $_.Name -match '^(D3Dcompiler_.*|dxcompiler|dxil|opengl32sw|vcruntime\d+.*|msvcp\d+.*)\.dll$|^vc_redist.*\.exe$' }) {
+        throw 'Unexpected bundled system runtime'
+    }
+
     # Helper tools, hash-verified, under tools/ next to the exe.
     Invoke-Native python @('packaging\fetch.py', 'windows', (Join-Path $app 'tools'))
     Invoke-Native (Join-Path $app 'tools\yt-dlp.exe') @('--version')
@@ -59,6 +66,12 @@ try {
     Copy-Item 'LICENSE' $app
     Copy-Item 'packaging\THIRD-PARTY-NOTICES.md' $app
     Copy-Item -Recurse 'packaging\licenses' (Join-Path $app 'licenses')
+
+    # Release builds embed the first-party source archive + commit created by
+    # the workflow; plain local builds skip this.
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        Copy-Item 'build\source\smownload-source.zip', 'build\source\SOURCE-COMMIT.txt' $app
+    }
 
     # Offscreen smoke: the app must start, paint a frame, and exit cleanly.
     $png = Join-Path $stage 'smoke.png'

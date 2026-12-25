@@ -1,5 +1,7 @@
 # Smownload
 
+[MIT license](LICENSE) · [Browse source](src/) · [Inspect and build](#inspect-and-build)
+
 A small desktop downloader for public video links — paste a URL, pick a
 quality, press Enter. Built with C++ and Qt Quick, powered by yt-dlp and
 ffmpeg.
@@ -111,7 +113,14 @@ On Windows, `packaging/windows.ps1` builds, tests, deploys Qt, fetches the
 hash-verified helpers and produces `dist\Smownload-Windows-x64.zip` — unzip
 it anywhere and open `smownload.exe`.
 
-Both packages also build in CI: `.github/workflows/packages.yml` runs on
+On Windows the app uses normal system APIs and needs the Visual C++
+2015–2022 x64 runtime installed
+(<https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist>).
+The current source policy does not alter already published binaries: the
+legacy `v0.1.1` Windows zip additionally bundles Microsoft's
+`D3Dcompiler_47.dll` and Qt's `opengl32sw.dll` (Mesa).
+
+All packages also build in CI: `.github/workflows/packages.yml` runs on
 `workflow_dispatch` and on pushes to `main`/`v*` tags, and uploads the
 artifacts. To publish a release matching a tag like `v0.1.0`, run the
 workflow on the tag, download both artifacts, and attach them to a GitHub
@@ -122,6 +131,45 @@ to the releases page; it never downloads anything itself.
 HTTPS to a temp file, its SHA-256 is verified before anything is extracted or
 executed, and archives are extracted selectively by basename — never
 `extractall`.
+
+Starting with CI builds after v0.1.1, packages also embed
+`smownload-source.zip` (a `git archive` of the exact commit) plus
+`SOURCE-COMMIT.txt`, so those release binaries carry the matching
+first-party source (earlier published packages predate this). Local
+`bin/package-linux` runs work without them — the archive step only runs
+under CI.
+
+## Inspect and build
+
+Smownload is open source under the MIT license, which permits inspection,
+modification, redistribution and commercial use, subject to retaining the
+copyright notice and license text. Bundled third-party components keep their
+own licenses — see `packaging/THIRD-PARTY-NOTICES.md`.
+
+Read the code here, or in CI packages built after v0.1.1:
+
+- [src/main.cpp](src/main.cpp) — app entry; [src/Main.qml](src/Main.qml) — the whole UI
+- [src/backend.cpp](src/backend.cpp) — download invocation, update check, tool resolution
+- [src/cli.cpp](src/cli.cpp) — the command line; [tests/](tests/) — the test suite
+- [packaging/](packaging/) — build/packaging scripts; [.github/workflows/](.github/workflows/) — CI
+- [packaging/THIRD-PARTY-NOTICES.md](packaging/THIRD-PARTY-NOTICES.md) — bundled components
+
+The GitHub release's *Source code* archives are snapshots of the release
+tag. Newer packages also ship `smownload-source.zip` + `SOURCE-COMMIT.txt`
+inside: check the AppImage with `./Smownload-x86_64.AppImage
+--appimage-extract` (see `squashfs-root/usr/share/smownload/`), the `.deb`
+with `dpkg-deb -x smownload_*.deb dir` (under `dir/opt/smownload/usr/share/smownload/`),
+and the Windows zip by unzipping (`Smownload/`). The same license texts and
+third-party notices are under each package's license directory.
+
+To build and test from a fresh clone:
+
+```bash
+git clone https://github.com/botzero-net/smownload.git
+cd smownload
+git switch --detach v0.1.1   # optional: check out a release tag
+bin/test
+```
 
 ## License
 

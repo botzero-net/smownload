@@ -29,6 +29,47 @@ mkdir -p AppDir/usr/share/licenses/smownload
 cp /src/LICENSE /src/packaging/THIRD-PARTY-NOTICES.md AppDir/usr/share/licenses/smownload/
 cp -a /src/packaging/licenses AppDir/usr/share/licenses/smownload/licenses
 
+# Inventory the Debian-provided system libraries linuxdeploy bundled in,
+# and copy each package's copyright notice alongside. Qt/ICU libraries come
+# from the Qt SDK, not Debian, and are excluded explicitly so they can never
+# be mapped to unrelated Debian package versions. Any other bundled library
+# that cannot be traced to a Debian package fails the build.
+{
+    echo -e "binary_package\tsource_package\tsource_version\tsource_url"
+    for so in AppDir/usr/lib/*.so*; do
+        base=$(basename "$so")
+        case $base in libQt6*|libicu*) continue ;; esac
+        sys=$(ldconfig -p | awk -v b="$base" '$1 == b && !found { print $NF; found = 1 }')
+        if [ -z "$sys" ]; then
+            echo "no system path for bundled library $base" >&2
+            exit 1
+        fi
+        owner=""
+        for candidate in "$sys" "$(realpath "$sys")" "/usr${sys#/usr}"; do
+            if owner=$(dpkg-query -S "$candidate" 2>/dev/null); then
+                break
+            fi
+        done
+        if [ -z "$owner" ]; then
+            echo "no Debian package owns bundled library $base ($sys)" >&2
+            exit 1
+        fi
+        pkg=${owner%%:*}
+        dpkg-query -W -f='${binary:Package}\t${source:Package}\t${source:Version}\thttps://sources.debian.org/src/${source:Package}/${source:Version}/\n' "$pkg"
+        if [ -f "/usr/share/doc/$pkg/copyright" ]; then
+            install -Dm644 "/usr/share/doc/$pkg/copyright" "AppDir/usr/share/doc/$pkg/copyright"
+        fi
+    done | sort -u
+} > AppDir/usr/share/licenses/smownload/debian-sources.tsv
+
+# Release builds embed the first-party source archive + commit produced by
+# CI; plain local builds skip this and are unaffected.
+if [[ ${SMOWNLOAD_RELEASE_BUILD:-false} == true ]]; then
+    mkdir -p AppDir/usr/share/smownload
+    cp /src/build/source/smownload-source.zip /src/build/source/SOURCE-COMMIT.txt \
+        AppDir/usr/share/smownload/
+fi
+
 # Helpers go in after linuxdeploy so its stripping cannot break them.
 cp -a build/tools AppDir/usr/bin/
 

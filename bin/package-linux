@@ -8,4 +8,7 @@ engine=${CONTAINER_ENGINE:-podman}
 mkdir -p dist
 
 "$engine" build -t smownload-builder -f packaging/linux.Dockerfile packaging
-"$engine" run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" smownload-builder
+# GITHUB_ACTIONS marks CI runs; linux.sh then embeds the first-party source
+# archive created by the workflow (build/source/).
+"$engine" run --rm -e SMOWNLOAD_RELEASE_BUILD="${GITHUB_ACTIONS:-false}" \
+    -v "$PWD:/src:ro" -v "$PWD/dist:/out" smownload-builder

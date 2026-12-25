@@ -15,6 +15,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Archive the first-party source
+        shell: bash
+        run: |
+          mkdir -p build/source
+          git archive --format=zip --prefix=smownload/ -o build/source/smownload-source.zip "$GITHUB_SHA"
+          git rev-parse "$GITHUB_SHA" > build/source/SOURCE-COMMIT.txt
+          test -s build/source/smownload-source.zip
       - name: Build the AppImage and deb
         run: CONTAINER_ENGINE=docker bin/package-linux
       - uses: actions/upload-artifact@v4
@@ -28,6 +35,13 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Archive the first-party source
+        shell: bash
+        run: |
+          mkdir -p build/source
+          git archive --format=zip --prefix=smownload/ -o build/source/smownload-source.zip "$GITHUB_SHA"
+          git rev-parse "$GITHUB_SHA" > build/source/SOURCE-COMMIT.txt
+          test -s build/source/smownload-source.zip
       - uses: jurplel/install-qt-action@v4
         with:
           version: '6.8.3'
