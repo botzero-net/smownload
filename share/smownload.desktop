@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Smownload
+Name[da]=Smownload
+Name[ar]=Smownload
+Comment=Download videos from YouTube and other public sites
+Comment[da]=Download videoer fra YouTube og andre offentlige sider
+Comment[ar]=تنزيل مقاطع الفيديو من يوتيوب ومواقع عامة أخرى
+Exec=smownload
+Icon=smownload
+Terminal=false
+Categories=Utility;Network;
+StartupWMClass=smownload

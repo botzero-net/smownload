@@ -1,0 +1,11 @@
+#!/usr/bin/env bash
+# Build the portable Linux AppImage in a rootless container.
+# Usage: bin/package-linux   (CONTAINER_ENGINE=podman by default)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+engine=${CONTAINER_ENGINE:-podman}
+mkdir -p dist
+
+"$engine" build -t smownload-builder -f packaging/linux.Dockerfile packaging
+"$engine" run --rm -v "$PWD:/src:ro" -v "$PWD/dist:/out" smownload-builder
