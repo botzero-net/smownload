@@ -170,6 +170,58 @@ QMap<QString, bool> translatables(const QString &folder, QStringList *problems) 
     return found;
 }
 
+// A backend double with every property, invokable and signal the window
+// touches, so Main.qml can be driven through states the real backend only
+// reaches by running yt-dlp — like a finished download with a huge title.
+class FakeBackend : public QObject {
+    Q_OBJECT
+    Q_PROPERTY(bool busy MEMBER busy NOTIFY changed)
+    Q_PROPERTY(QString status MEMBER status NOTIFY changed)
+    Q_PROPERTY(QString title MEMBER title NOTIFY changed)
+    Q_PROPERTY(double progress MEMBER progress NOTIFY changed)
+    Q_PROPERTY(QString detail MEMBER detail NOTIFY changed)
+    Q_PROPERTY(QString outputPath MEMBER outputPath NOTIFY changed)
+    Q_PROPERTY(QString folder MEMBER folder NOTIFY changed)
+    Q_PROPERTY(bool checking MEMBER checking NOTIFY changed)
+    Q_PROPERTY(QString updateStatus MEMBER updateStatus NOTIFY changed)
+    Q_PROPERTY(QString latestVersion MEMBER latestVersion NOTIFY changed)
+    Q_PROPERTY(QString pickerError MEMBER pickerError NOTIFY changed)
+public:
+    bool busy = false;
+    QString status = QStringLiteral("idle"), title, detail, outputPath;
+    QString folder = QStringLiteral("/tmp/downloads");
+    double progress = -1;
+    bool checking = false;
+    QString updateStatus = QStringLiteral("idle"), latestVersion, pickerError;
+    QString startedLink;
+
+    Q_INVOKABLE bool start(const QString &link, const QString &, const QString &) {
+        startedLink = link;
+        busy = true;
+        status = QStringLiteral("downloading");
+        emit changed();
+        return true;
+    }
+    Q_INVOKABLE void cancel() { busy = false; status = QStringLiteral("cancelled"); emit changed(); }
+    Q_INVOKABLE void checkUpdates() {}
+    Q_INVOKABLE void chooseFolder(const QString &) {}
+    Q_INVOKABLE void openFolder() {}
+    Q_INVOKABLE void openFile() {}
+    Q_INVOKABLE void openRelease() {}
+    Q_INVOKABLE void clearPickerError() { pickerError.clear(); emit changed(); }
+
+    void finish() {
+        busy = false;
+        status = QStringLiteral("done");
+        emit changed();
+        emit finished(true);
+    }
+signals:
+    void changed();
+    void finished(bool success);
+    void folderSelected(const QString &path);
+};
+
 // A "folder picker" that answers itself.
 class FakePicker : public FilePicker {
 public:
@@ -746,6 +798,95 @@ private slots:
         QTest::mouseClick(window, Qt::LeftButton, Qt::NoModifier,
                           window->contentItem()->mapFromItem(mp3, mp3->boundingRect().center()).toPoint());
         QCOMPARE(window->property("quality").toString(), QStringLiteral("mp3"));
+
+        QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
+        QCoreApplication::removeTranslator(&translator);
+    }
+
+    void windowFitsACompletedResult() {
+        // The whole completed state — long title, long filename, long folder,
+        // long URL — must stay on screen at the default and minimum sizes.
+        QTemporaryDir dir;
+        Translator translator(dir.path() + "/language");
+        QCoreApplication::installTranslator(&translator);
+        Theme theme(dir.path());
+        FakeBackend backend;
+
+        QQmlApplicationEngine engine;
+        QStringList warnings;
+        connect(&engine, &QQmlEngine::warnings, this, [&](const QList<QQmlError> &errors) {
+            for (const auto &error : errors)
+                warnings << error.toString();
+        });
+        engine.rootContext()->setContextProperty("translator", &translator);
+        engine.rootContext()->setContextProperty("theme", &theme);
+        engine.rootContext()->setContextProperty("backend", &backend);
+        engine.load(QUrl("qrc:/Main.qml"));
+        QVERIFY(!engine.rootObjects().isEmpty());
+        auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
+        QVERIFY(window);
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+
+        const QString longTitle = QStringLiteral("A ").repeated(150) + QStringLiteral("title");
+        const QString longName = QStringLiteral("/") + QStringLiteral("a folder with a very long name/").repeated(4)
+                                 + QStringLiteral("a file name that just keeps going and going [id123456] [best].mp4");
+        backend.title = longTitle;
+        backend.detail = longName;
+        backend.folder = QStringLiteral("/a/download/folder/that/is/also/rather/long/for/narrow/windows");
+        auto *linkField = item(window->contentItem(), "linkField");
+        QVERIFY(linkField);
+        linkField->setProperty("text",
+            QStringLiteral("https://www.youtube.com/watch?v=") + QStringLiteral("id1234567890").repeated(6));
+        backend.finish();
+        QTest::qWait(150);
+
+        // Everything that must be on screen, wherever the layout put it.
+        // QTest's VERIFY macros only compile in void contexts, so the checks
+        // below gather problems and assert once.
+        auto rectOf = [&](const char *name) -> QRectF {
+            // The item's own frame: boundingRect() would union in children,
+            // and a long URL scrolls the field's text delegate off-edge.
+            if (auto *it = item(window->contentItem(), name); it && it->isVisible())
+                return window->contentItem()->mapFromItem(it, QRectF(0, 0, it->width(), it->height()));
+            return QRectF(-1, -1, 0, 0);
+        };
+        auto checkFit = [&]() -> QStringList {
+            QStringList problems;
+            const QRectF win(0, 0, window->width(), window->height());
+            for (const char *name : {"linkField", "browseButton", "folderField", "statusText",
+                                     "detailText", "openFileButton", "openFolderButton",
+                                     "downloadButton"}) {
+                const QRectF r = rectOf(name);
+                if (r.width() <= 0 || r.height() <= 0
+                    || !win.contains(r.topLeft()) || !win.contains(r.bottomRight()))
+                    problems << QStringLiteral("%1 at %2 in %3")
+                                .arg(name).arg(QDebug::toString(r.toRect()))
+                                .arg(QDebug::toString(win.toRect()));
+            }
+            // The action buttons sit at their own widths beside the filename,
+            // not on top of it or the download button.
+            const QRectF detail = rectOf("detailText"), openFile = rectOf("openFileButton"),
+                         openFolder = rectOf("openFolderButton"), download = rectOf("downloadButton");
+            if (openFile.intersects(detail) || openFolder.intersects(detail))
+                problems << QStringLiteral("open buttons cover the filename");
+            if (download.intersects(openFile) || download.intersects(openFolder))
+                problems << QStringLiteral("download button overlaps the actions");
+            // The call to action keeps its full height.
+            if (download.height() < 44)
+                problems << QStringLiteral("download button squashed to %1").arg(download.height());
+            return problems;
+        };
+        QVERIFY2(checkFit().isEmpty(), qPrintable(checkFit().join('\n')));
+
+        // The minimum size still fits the same completed state.
+        window->setWidth(660);
+        window->setHeight(560);
+        QTest::qWait(150);
+        QVERIFY2(checkFit().isEmpty(), qPrintable(checkFit().join('\n')));
+
+        // A screenshot for review when the test-only capture path is set.
+        if (const QString shot = qEnvironmentVariable("SMOWNLOAD_TEST_SCREENSHOT"); !shot.isEmpty())
+            QVERIFY(window->grabWindow().save(shot));
 
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         QCoreApplication::removeTranslator(&translator);
