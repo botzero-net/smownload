@@ -36,6 +36,12 @@ jobs:
         shell: pwsh
         run: ./packaging/windows.ps1
       - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Windows-layout
+          path: build/completed.png
+          if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
         with:
           name: Smownload-Windows-x64
           path: dist/*

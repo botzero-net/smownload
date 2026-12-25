@@ -47,7 +47,12 @@ set_target_properties(smownload PROPERTIES WIN32_EXECUTABLE TRUE)
 enable_testing()
 add_executable(smownload_tests tests/smownload_tests.cpp src/resources.qrc)
 target_link_libraries(smownload_tests PRIVATE smownload_core Qt6::Test)
-add_test(NAME smownload_tests COMMAND smownload_tests)
+if(WIN32)
+  # The GUI subsystem can hide QTest's standard output on Windows runners.
+  add_test(NAME smownload_tests COMMAND smownload_tests -o smownload-tests.txt,txt -o -,txt -v1)
+else()
+  add_test(NAME smownload_tests COMMAND smownload_tests)
+endif()
 set_tests_properties(smownload_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 
 # `cmake --install build --prefix ~/.local` puts the app in the launcher

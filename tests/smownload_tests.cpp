@@ -876,17 +876,19 @@ private slots:
                 problems << QStringLiteral("download button squashed to %1").arg(download.height());
             return problems;
         };
-        QVERIFY2(checkFit().isEmpty(), qPrintable(checkFit().join('\n')));
+        QTRY_VERIFY2_WITH_TIMEOUT(checkFit().isEmpty(), qPrintable(checkFit().join('\n')), 2000);
 
         // The minimum size still fits the same completed state.
         window->setWidth(660);
         window->setHeight(560);
         QTest::qWait(150);
-        QVERIFY2(checkFit().isEmpty(), qPrintable(checkFit().join('\n')));
 
-        // A screenshot for review when the test-only capture path is set.
+        // A screenshot for review when the test-only capture path is set;
+        // taken before the last check so a failure still leaves evidence.
         if (const QString shot = qEnvironmentVariable("SMOWNLOAD_TEST_SCREENSHOT"); !shot.isEmpty())
             QVERIFY(window->grabWindow().save(shot));
+
+        QTRY_VERIFY2_WITH_TIMEOUT(checkFit().isEmpty(), qPrintable(checkFit().join('\n')), 2000);
 
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         QCoreApplication::removeTranslator(&translator);

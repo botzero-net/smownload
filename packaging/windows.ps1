@@ -14,8 +14,15 @@ Push-Location $root
 try {
     Invoke-Native cmake @('-S', '.', '-B', 'build')
     Invoke-Native cmake @('--build', 'build', '--config', 'Release')
-    Invoke-Native ctest @('--test-dir', 'build', '-C', 'Release',
-                         '--output-on-failure', '--no-tests=error')
+    $env:QT_QUICK_BACKEND = 'software'
+    $env:QT_FORCE_STDERR_LOGGING = '1'
+    $env:SMOWNLOAD_TEST_SCREENSHOT = Join-Path $root 'build\completed.png'
+    try {
+        Invoke-Native ctest @('--test-dir', 'build', '-C', 'Release',
+                             '--output-on-failure', '--no-tests=error')
+    } finally {
+        if (Test-Path 'build\smownload-tests.txt') { Get-Content 'build\smownload-tests.txt' }
+    }
 
     $stage = Join-Path $root ("build\stage-" + [guid]::NewGuid().ToString('N'))
     $app   = Join-Path $stage 'Smownload'
