@@ -80,6 +80,16 @@ that every nested dependency's sources are individually enumerated.
   for the package-to-source inventory produced at build time.
 - ICU 73 (bundled by the Qt SDK) source: https://github.com/unicode-org/icu
 
+## NSIS installer runtime — zlib/libpng
+
+- The Windows setup (`Smownload-Setup-x64.exe`) is built with NSIS 3 and
+  embeds NSIS's installer runtime (built-in zlib compression, MUI2 pages
+  only); the exact compiler version is logged during the package build.
+- License: zlib/libpng — https://nsis.sourceforge.io/License
+- Source: https://github.com/kichik/nsis
+- License text: `licenses/NSIS-license.txt`
+- The installer is unsigned; Windows SmartScreen may warn.
+
 ## Packaging helpers (build-time only, not shipped inside the app)
 
 - linuxdeploy 1-alpha-20251107-1, linuxdeploy-plugin-qt 1-alpha-20250213-1 —

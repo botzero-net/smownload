@@ -110,8 +110,24 @@ smownload                                       # or use the app launcher
 ```
 
 On Windows, `packaging/windows.ps1` builds, tests, deploys Qt, fetches the
-hash-verified helpers and produces `dist\Smownload-Windows-x64.zip` — unzip
-it anywhere and open `smownload.exe`.
+hash-verified helpers and produces two things: `dist\Smownload-Windows-x64.zip` —
+a portable zip you can unzip anywhere and open `smownload.exe` — and
+`dist\Smownload-Setup-x64.exe`, a per-user NSIS setup that installs to
+`%LOCALAPPDATA%\Programs\Smownload`, adds a Start menu shortcut and an
+"Uninstall" entry (removes only its own files; downloads and settings are
+untouched). The installer is unsigned, so SmartScreen may warn; it installs
+under the current user only and needs no admin rights. Installed packages
+carry the same `smownload-source.zip` + `SOURCE-COMMIT.txt` inside the
+install directory.
+
+The `.exe` is produced only by CI builds or opted-in local runs. To build it
+locally, set the flag once and run the packaging script (needs pwsh 7,
+NSIS, ImageMagick `magick`, Python 3):
+
+```powershell
+$env:SMOWNLOAD_BUILD_INSTALLER = '1'
+.\packaging\windows.ps1
+```
 
 On Windows the app uses normal system APIs and needs the Visual C++
 2015–2022 x64 runtime installed
@@ -123,7 +139,7 @@ legacy `v0.1.1` Windows zip additionally bundles Microsoft's
 All packages also build in CI: `.github/workflows/packages.yml` runs on
 `workflow_dispatch` and on pushes to `main`/`v*` tags, and uploads the
 artifacts. To publish a release matching a tag like `v0.1.0`, run the
-workflow on the tag, download both artifacts, and attach them to a GitHub
+workflow on the tag, download the package artifacts, and attach them to a GitHub
 release — the in-app update check compares the tag name (`v?X.Y.Z`) and links
 to the releases page; it never downloads anything itself.
 

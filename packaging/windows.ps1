@@ -89,6 +89,15 @@ try {
         "  Smownload-Windows-x64.zip" |
         Out-File -Encoding ascii "$zip.sha256"
     Write-Host "ok -> $zip"
+
+    # The NSIS setup is built from the same staged payload: CI always, local
+    # builds only when asked (needs NSIS + ImageMagick + Python).
+    if ($env:GITHUB_ACTIONS -eq 'true' -or $env:SMOWNLOAD_BUILD_INSTALLER -eq '1') {
+        $versionLine = Select-String -Path 'build\CMakeCache.txt' `
+            -Pattern '^CMAKE_PROJECT_VERSION:STATIC=(\S+)$'
+        $ver = $versionLine.Matches[0].Groups[1].Value
+        & "$PSScriptRoot\windows-installer.ps1" -AppDir $app -Version $ver
+    }
 } finally {
     Pop-Location
 }
