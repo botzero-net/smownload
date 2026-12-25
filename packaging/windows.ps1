@@ -15,6 +15,8 @@ try {
     Invoke-Native cmake @('-S', '.', '-B', 'build')
     Invoke-Native cmake @('--build', 'build', '--config', 'Release')
     $env:QT_QUICK_BACKEND = 'software'
+    # Qt's offscreen plugin doesn't use the native Windows font database.
+    $env:QT_QPA_FONTDIR = Join-Path $env:WINDIR 'Fonts'
     $env:QT_FORCE_STDERR_LOGGING = '1'
     $env:SMOWNLOAD_TEST_SCREENSHOT = Join-Path $root 'build\completed.png'
     try {

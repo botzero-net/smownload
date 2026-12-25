@@ -154,6 +154,8 @@ ApplicationWindow {
                             font.pixelSize: 23
                             font.bold: true
                             font.letterSpacing: -0.5
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
                         }
                         Label {
                             text: "v" + Qt.application.version
@@ -173,6 +175,8 @@ ApplicationWindow {
                                 : qsTr("Couldn't check")
                             color: backend.updateStatus === "error" ? theme.colors.red : win.secondary
                             font.pixelSize: 12
+                            Layout.minimumWidth: 0
+                            elide: Text.ElideRight
                         }
                         Button {
                             id: updateButton
@@ -287,10 +291,14 @@ ApplicationWindow {
                         }
                     }
                     Label {
+                        Layout.fillWidth: true
+                        Layout.minimumWidth: 0
+                        Layout.preferredWidth: 1
                         Layout.topMargin: 6
                         text: qsTr("YouTube   ·   In testing: X, Instagram, TikTok, Vimeo")
                         color: win.secondary
                         font.pixelSize: 12
+                        wrapMode: Text.Wrap
                     }
 
                     // Quality.
