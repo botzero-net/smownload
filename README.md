@@ -87,6 +87,7 @@ libraries.
 ```bash
 bin/package-linux    # rootless Podman (or CONTAINER_ENGINE=docker)
                      # -> dist/Smownload-x86_64.AppImage + .sha256
+                     #    dist/smownload_0.1.1-1_amd64.deb + .sha256
 ```
 
 Using the AppImage:
@@ -95,6 +96,15 @@ Using the AppImage:
 chmod +x Smownload-x86_64.AppImage
 ./Smownload-x86_64.AppImage
 # if FUSE is unavailable: ./Smownload-x86_64.AppImage --appimage-extract-and-run
+```
+
+On Debian 12+ (x86-64) the `.deb` needs no FUSE — it installs the app under
+`/opt/smownload` with a `smownload` launcher entry:
+
+```bash
+sudo apt install ./smownload_0.1.1-1_amd64.deb   # resolves its dependencies
+smownload                                       # or use the app launcher
+# upgrading: install the newer .deb the same way
 ```
 
 On Windows, `packaging/windows.ps1` builds, tests, deploys Qt, fetches the

@@ -38,3 +38,6 @@ ARCH=x86_64 appimagetool-x86_64.AppImage \
 
 cd /out
 sha256sum Smownload-x86_64.AppImage > Smownload-x86_64.AppImage.sha256
+
+# Also repack the same AppDir as a FUSE-free .deb.
+bash /src/packaging/deb.sh /out/Smownload-x86_64.AppImage

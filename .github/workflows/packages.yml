@@ -11,15 +11,15 @@ permissions:
 
 jobs:
   linux:
-    name: Linux AppImage
+    name: Linux packages
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build the AppImage
+      - name: Build the AppImage and deb
         run: CONTAINER_ENGINE=docker bin/package-linux
       - uses: actions/upload-artifact@v4
         with:
-          name: Smownload-x86_64.AppImage
+          name: Smownload-Linux
           path: dist/*
           if-no-files-found: error
 
