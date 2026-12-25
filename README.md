@@ -2,7 +2,7 @@
 
 A small desktop downloader for public video links — paste a URL, pick a
 quality, press Enter. Built with C++ and Qt Quick, powered by yt-dlp and
-ffmpeg, and it follows the Omarchy theme and language live.
+ffmpeg.
 
 ![Smownload](share/screenshot.png)
 
