@@ -1,18 +1,28 @@
-# Smownload
+# Smownload = Social Media (D)ownload
 
 [MIT license](LICENSE) · [Browse source](src/) · [Inspect and build](#inspect-and-build)
 
-A small desktop downloader for public video links — paste a URL, pick a
-quality, press Enter. Built with C++ and Qt Quick, powered by yt-dlp and
-ffmpeg.
+Smownload is a free desktop app for downloading public videos from **YouTube**,
+**X (Twitter)**, and **Instagram Reels**. It's built with C++ and Qt Quick and
+uses yt-dlp and FFmpeg.
 
-![Smownload](share/screenshot.png)
+## Supported platforms
 
-**YouTube** is the primary target. **X, Instagram, TikTok and Vimeo** are
-supported but marked *in testing*: they work best-effort and only for public,
-authorized media. Playlists, channels, private or login-only videos, DRM, and
-arbitrary URLs are deliberately rejected — smownload is not a general-purpose
-scraper.
+| Platform | How to get the link |
+| --- | --- |
+| YouTube | Open the video and select **Share** → **Copy**. |
+| X (Twitter) | Right-click the video and select **Copy video address**. |
+| Instagram Reels | Open the Reel and copy its URL from the browser's address bar. |
+
+**In testing:** TikTok, Vimeo, and other Instagram video posts. **Facebook is not supported.**
+
+Only download public videos you have permission to save. Smownload doesn't
+support playlists, channels, private or login-only videos, or DRM-protected media.
+
+![Smownload v0.1.1 download window](share/screenshot.png)
+
+*Smownload v0.1.1 still labels X and Instagram as “In testing.” X videos and
+Instagram Reels have since been tested successfully.*
 
 ## Usage
 
